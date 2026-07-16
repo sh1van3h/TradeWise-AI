@@ -2,9 +2,14 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.models.user import User
-from app.schemas.user import UserCreate, UserResponse
-from app.utils.security import hash_password
+
+from app.schemas.user import (
+    UserCreate,
+    UserResponse,
+    UserLogin
+)
+
+from app.services import auth_service
 
 
 router = APIRouter(
@@ -22,20 +27,18 @@ def register_user(
     db: Session = Depends(get_db)
 ):
 
-    hashed_password = hash_password(
-        user.password
+    return auth_service.register_user(
+        user,
+        db
     )
 
-    new_user = User(
-        username=user.username,
-        email=user.email,
-        password_hash=hashed_password,
-        age=user.age,
-        experience_level=user.experience_level
+@router.post("/login")
+def login_user(
+    user: UserLogin,
+    db: Session = Depends(get_db)
+):
+
+    return auth_service.login_user(
+        user,
+        db
     )
-
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
-
-    return new_user
