@@ -1,23 +1,28 @@
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models.user import User
+
 from app.schemas.user import UserCreate
-from app.utils.security import hash_password
 
-from fastapi import HTTPException
+from app.utils.security import (
+    hash_password,
+    verify_password
+)
 
-from app.schemas.user import UserLogin
-from app.utils.security import verify_password
 from app.utils.jwt import create_access_token
+
 
 
 def register_user(
     user: UserCreate,
     db: Session
 ):
+
     hashed_password = hash_password(
         user.password
     )
+
 
     new_user = User(
         username=user.username,
@@ -27,19 +32,27 @@ def register_user(
         experience_level=user.experience_level
     )
 
+
     db.add(new_user)
+
     db.commit()
+
     db.refresh(new_user)
+
 
     return new_user
 
+
+
+
+
 def login_user(
-    user: UserLogin,
+    form_data,
     db: Session
 ):
 
     db_user = db.query(User).filter(
-        User.email == user.email
+        User.email == form_data.username
     ).first()
 
 
@@ -50,10 +63,13 @@ def login_user(
         )
 
 
-    if not verify_password(
-        user.password,
+    password_correct = verify_password(
+        form_data.password,
         db_user.password_hash
-    ):
+    )
+
+
+    if not password_correct:
         raise HTTPException(
             status_code=401,
             detail="Invalid password"
